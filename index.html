@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jogeshwari Apartment 3D site visit</title>
+<meta name="claude:search" content="A 3D site visit for Jogeshwari Apartment, 2 BHK flats in Garkheda, Chh. Sambhajinagar. Turn the building, change the time of day, open any floor, walk through a furnished flat, see parking, garden and terrace, check location and specifications, and prepare a visit request on WhatsApp.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="Walk through a 2 BHK flat at Jogeshwari Apartment, Garkheda, Chh. Sambhajinagar, in 3D.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 26'%3E%3Cpath d='M1 20Q8 12 18 20Q8 27 1 20' fill='%231d6578'/%3E%3Cpath d='M39 20Q32 12 22 20Q32 27 39 20' fill='%23e76b6b'/%3E%3Cpath d='M10 1Q22 6 19 18Q8 14 10 1' fill='%23f0ad62'/%3E%3Cpath d='M30 1Q18 6 21 18Q32 14 30 1' fill='%2336a781'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="home">
+<div id="load" role="status">
+  <svg viewBox="0 0 200 130" aria-hidden="true"><g stroke="#1d6578" stroke-width="3" fill="none"><path class="pt" style="--c:#0f7a97" d="M4 98Q40 64 92 96Q42 132 4 98Z"/><path class="pt" style="--c:#f0ad62" d="M50 6Q112 32 97 92Q40 70 50 6Z"/><path class="pt" style="--c:#36a781" d="M150 6Q88 32 103 92Q160 70 150 6Z"/><path class="pt" style="--c:#e76b6b" d="M196 98Q160 64 108 96Q158 132 196 98Z"/></g></svg>
+  <img src="assets/logo.webp" alt="Jogeshwari Apartment" width="300" height="103">
+  <p id="loadt">Preparing your site visit</p>
+</div>
+
+<canvas id="c" tabindex="0" aria-label="3D view of Jogeshwari Apartment. Drag to turn. Use the flat list to open a home."></canvas>
+<div id="tags"></div>
+<div id="flag" hidden></div>
+
+<header>
+  <button id="logo" aria-label="Back to the building"><img src="assets/logo.webp" alt="Jogeshwari Apartment" width="150" height="52"></button>
+  <nav aria-label="Main">
+    <button data-go="home">Flats</button><button data-go="arrive">Around the site</button><button data-go="location">Location</button><button data-go="details">Specifications</button>
+  </nav>
+  <button id="book" class="cta">Book a site visit</button>
+</header>
+
+<aside id="lift" aria-label="Choose a flat"></aside>
+<button id="liftbtn" class="chip">Choose a flat</button>
+
+<section id="intro"><h1>Spacious 2 BHK flats in Garkheda</h1><p>Turn the building, pick a flat and walk through it.</p></section>
+
+<div id="hour"><output id="hourt" for="hr"></output><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><input id="hr" type="range" min="6.4" max="21" step="0.05" value="9" aria-label="Time of day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></div>
+
+<aside id="sheet" aria-live="polite"></aside>
+<div id="walk"><div id="rooms" role="group" aria-label="Rooms"></div></div>
+<div id="mini"></div>
+<div id="where"><b></b><span></span></div>
+<button id="exit" class="chip">Leave the flat</button>
+<div id="spots" role="group" aria-label="Places around the site"></div>
+<p id="hint"></p>
+<p id="rera">MahaRERA P51500055087. Artist's impression.</p>
+
+<dialog id="dlg" aria-labelledby="dlgt"><button class="x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div id="dlgc"></div></dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
