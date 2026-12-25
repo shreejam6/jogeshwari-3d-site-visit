@@ -1,5 +1,5 @@
 import { M, X, Z, ROOMS, WAY, LINKS } from './plan.js';
-import { makeWorld, QUAD, floorY } from './world.js';
+import { makeWorld, QUAD, floorY, TEX } from './world.js';
 const $ = s => document.querySelector(s), body = document.body, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const WHERE = { 1: ['South-west corner', 'rear side'], 2: ['North-west corner', 'rear side'], 3: ['North-east corner', 'road and garden side'], 4: ['South-east corner', 'road and garden side'] };
 const ORD = ['Ground', 'First', 'Second', 'Third', 'Fourth'], total = Math.round(Object.values(ROOMS).reduce((s, r) => s + r.a, 0));
@@ -11,9 +11,11 @@ const img = u => new Promise((ok, no) => { const i = new Image(); i.onload = () 
 step(1);
 let W;
 try {
-  const [flat, site] = await Promise.all([img('assets/light-flat.webp'), img('assets/light-site.webp'), Promise.race([document.fonts?.load('600 40px Montserrat').catch(() => 0), new Promise(r => setTimeout(r, 1500))])]);
-  step(2); await new Promise(r => setTimeout(r, 60));
-  W = makeWorld($('#c'), { flat, site }, innerWidth < 900 || /Android|iPhone|iPad/.test(navigator.userAgent));
+  const jobs = [img('assets/light-flat.webp'), img('assets/light-site.webp'), fetch('assets/tex/models.json').then(r => r.json()), fetch('assets/tex/models.bin').then(r => r.arrayBuffer()), Promise.race([document.fonts?.load('600 40px Montserrat').catch(() => 0), new Promise(r => setTimeout(r, 1500))]), ...TEX.map(t => img(`assets/tex/${t}.webp`))]; let got = 0;
+  jobs.forEach(p => p.then(() => { const k = ++got / jobs.length; $('#loadt').textContent = `Preparing your site visit, ${Math.round(k * 100)}%`; step(1 + Math.floor(k * 2)) }));
+  const [flat, site, meta, bin, , ...ims] = await Promise.all(jobs);
+  $('#loadt').textContent = 'Opening the gate'; await new Promise(r => setTimeout(r, 60));
+  W = makeWorld($('#c'), { flat, site, meta, bin, tex: Object.fromEntries(TEX.map((t, i) => [t, ims[i]])) }, innerWidth < 900 || /Android|iPhone|iPad/.test(navigator.userAgent));
 } catch (e) { console.error(e); $('#loadt').textContent = 'The 3D view could not start. Update your browser or turn on hardware acceleration, then reload.'; throw e }
 step(3);
 const { THREE, R, scene, cam, st } = W, V3 = THREE.Vector3, small = () => innerWidth <= 900;
@@ -47,7 +49,7 @@ function go(view, o = {}) {
     W.furnish(S.n, true); if (liftN !== S.n) { for (let k = 1; k < 5; k++) if (k !== S.n) W.furnish(k, false); if (liftV > 0) W.lift(0, 0); liftN = S.n; liftV = was === 'walk' ? 1 : 0 } if (was === 'walk') liftV = Math.max(liftV, .6); liftTo = 1;
     const [sx, sz] = QUAD[S.q]; orb.t.set(wx(S.q, 545), floorY(S.n) + .4, wz(S.q, 1030)); orb.th = Math.atan2(-sx * .42, sz); orb.ph = .62; orb.r = small() ? (innerHeight > innerWidth ? 31 : 20) : 23; W.shadow([orb.t.x, floorY(S.n), orb.t.z, 13]);
   }
-  if (view === 'walk') { W.furnish(S.n, true); liftN = S.n; W.shadow([wx(S.q, 545), floorY(S.n), wz(S.q, 1030), 10]); if (was !== 'walk' || o.jump) { place(S.room); liftTo = 0 } if (was !== 'open') { W.lift(0, 0); liftV = 0 } }
+  if (view === 'walk') { W.furnish(S.n, true, was === 'open' ? 0 : S.q); liftN = S.n; W.shadow([wx(S.q, 545), floorY(S.n), wz(S.q, 1030), 10]); if (was !== 'walk' || o.jump) { place(S.room); liftTo = 0 } if (was !== 'open') { W.lift(0, 0); liftV = 0 } }
   if (view === 'arrive') { liftTo = 0; const s = SPOTS[S.spot]; eye.p.set(...s.p); const l = new V3(...s.l); eye.yaw = face(eye.p, l); eye.pit = Math.atan2(l.y - s.p[1], Math.hypot(l.x - s.p[0], l.z - s.p[2])); eye.yv = eye.pv = 0; W.shadow(S.spot === 4 ? [8, floorY(5), 2, 14] : [0, 4, 8, 27]) }
   fly(view === 'walk' || was === 'walk' ? 1.9 : 1.5); panels(); hash();
 }
@@ -112,15 +114,16 @@ function frame(now) {
   if (glide) { const g = glide; g.s = Math.min(1, g.s + dt / g.T); const e = g.s < .5 ? 2 * g.s * g.s : 1 - (2 - 2 * g.s) ** 2 / 2, d = e * g.len; eye.p.copy(at(g, d)); const ah = at(g, Math.min(g.len, d + .9)); const w = Math.max(0, (g.s - .6) / .4), dir = ah.distanceTo(eye.p) > .15 ? face(eye.p, ah) : g.end; eye.yaw = turn(eye.yaw, w > 0 ? turn(dir, g.end, Math.min(1, w * 1.6)) : dir, 1 - Math.exp(-dt * 5)); eye.pit += (g.pit - eye.pit) * (1 - Math.exp(-dt * 3)); if (g.s >= 1) { glide = null; let k = 0; settle = { y: g.end, t: .7 } } busy = true }
   if (settle) { if (ptr.size || glide || S.view !== 'walk') settle = null; else { eye.yaw = turn(eye.yaw, settle.y, 1 - Math.exp(-dt * 6)); settle.t -= dt; if (settle.t < 0) settle = null; busy = true } }
   if (liftV !== liftTo) { if (!(S.view === 'walk' && blend < .45)) { const d = calm ? 1 : dt / 1.5; liftV = liftTo > liftV ? Math.min(liftTo, liftV + d) : Math.max(liftTo, liftV - d * 1.4); W.lift(liftN, liftV); R.shadowMap.needsUpdate = true } if (liftV === 0 && S.view !== 'walk') { if (liftN) W.furnish(liftN, false); liftN = 0 } busy = true }
-  if (blend < 1) { blend = Math.min(1, blend + dt / dur); busy = true }
+  if (blend < 1) { blend = Math.min(1, blend + dt / dur); busy = true; if (blend >= 1 && S.view === 'walk') W.furnish(S.n, true, S.q) }
   const e = blend * blend * (3 - 2 * blend), ins = S.view === 'walk' ? 1 : S.view === 'open' ? .5 : S.view === 'arrive' && S.spot === 2 ? 1 : S.spot === 1 ? .3 : 0, f = pose();
   if (from && blend < 1) { cam.position.lerpVectors(from.p, P, e); cam.quaternion.slerpQuaternions(from.q, Q, e); cam.fov = from.f + (f - from.f) * e; st.inside = from.i + (ins - from.i) * e; W.tone() } else { cam.position.copy(P); cam.quaternion.copy(Q); cam.fov = f; if (st.inside !== ins) { st.inside = ins; W.tone() } }
   offT = S.view === 'open' ? (small() ? [0, innerHeight * .2] : [55, 10]) : S.view === 'home' && !small() ? [-60, -10] : [0, 0]; for (const i of [0, 1]) { const d = offT[i] - off[i]; if (Math.abs(d) > .5) { off[i] += d * Math.min(1, dt * 4); busy = true } else off[i] = offT[i] }
   if (busy) wake(2); if (dirty <= 0) return; dirty--;
-  cam.setViewOffset(innerWidth, innerHeight, off[0], off[1], innerWidth, innerHeight); cam.near = S.view === 'walk' ? .05 : .3; cam.updateProjectionMatrix(); W.dome.position.copy(cam.position);
-  R.render(scene, cam); overlay();
+  cam.setViewOffset(innerWidth, innerHeight, off[0], off[1], innerWidth, innerHeight); cam.near = S.view === 'walk' ? .05 : .3; cam.updateProjectionMatrix(); if (S.view === 'walk' && blend >= 1 && !glide && capAt !== `${S.n}${S.q}${S.room}${st.hour}` && ptr.size === 0) { capAt = `${S.n}${S.q}${S.room}${st.hour}`; const r = ROOMS[S.room].r; W.capture(wx(S.q, (r[0] + r[2]) / 2), floorY(S.n) + 1.35, wz(S.q, (r[1] + r[3]) / 2)) }
+  W.render(S.view === 'walk' || (S.view === 'open' && blend < 1 && ins === 1) ? floorY(S.n) : null); overlay(); pace(busy);
 }
-let settle = null;
+let settle = null, capAt = '', slow = 0, cnt = 0, prevT = 0; const max = /q=max/.test(location.search);
+function pace(busy) { const t = performance.now(), d = t - prevT; prevT = t; if (max || !busy || d > 400 || document.hidden) return; cnt++; slow += d > 42 ? 1 : 0; if (cnt >= 45) { if (slow > 30) W.ease(); cnt = slow = 0 } }
 function proj(el, x, y, z, dy = 0) { v.set(x, y, z).project(cam); const ok = v.z < 1; el.style.visibility = ok ? '' : 'hidden'; if (ok) el.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v.y) / 2 * innerHeight + dy).toFixed(1)}px) translate(-50%,-100%)` }
 function overlay() {
   if (hov) { const p = hov.position, w = 6.6; proj($('#flag'), p.x + Math.sign(p.x) * 3, p.y + 1.7, p.z + Math.sign(p.z) * 3.5, -4) }
@@ -166,7 +169,7 @@ const time = f => { $('#hourt').textContent = clock(+hr.value); W.setTime(+hr.va
 const dlg = $('#dlg'), open = (h, sm) => { $('#dlgc').innerHTML = h; dlg.classList.toggle('sm', !!sm); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0 };
 $('.x').onclick = () => dlg.close(); dlg.onclick = e => { if (e.target === dlg) dlg.close() }; dlg.onclose = hash;
 const TIMES = [['Temple', [['Kalika Mata Mandir', '4 min walk'], ['Gajanan Maharaj Mandir', '4 min drive']]], ['School', [['Proposed AMC School', '2 min walk'], ['Jain International School', '7 min drive']]], ['Hospital', [['Anandi Multispeciality Hospital', '3 min drive'], ['Hedgewar Hospital', '5 min walk']]], ['Garden and playground', [['15,000 sq ft garden', 'In front'], ['Kargil Maidan', '2 min walk']]], ['Shopping, food and movies', [['Reliance Mall', '3 min drive']]], ['Getting around', [['Railway station', '7 min drive'], ['Cidco Bus Stand', '10 min drive'], ['Central Bus Stand', '14 min drive'], ['Aurangabad International Airport', '15 min drive']]], ['Work', [['Shendra MIDC', '28 min drive'], ['Waluj MIDC', '35 min drive']]]];
-const LEGAL = `<div class="legal"><img src="assets/panchshil.webp" alt="Panchshil Builders" width="62" height="63"><p>A project by Panchshil Builders. Associate partners: Satish S. Ostwal and Sachin C. Joshi. MahaRERA registration P51500055087, listed at <a href="https://maharera.maharashtra.gov.in" target="_blank" rel="noopener">maharera.maharashtra.gov.in</a>. This 3D visit is an artist's impression of the proposed building. Furniture, surroundings and light are illustrative, and the developers may change or cancel amenities.</p></div>`;
+const LEGAL = `<div class="legal"><img src="assets/panchshil.webp" alt="Panchshil Builders" width="62" height="63"><p>A project by Panchshil Builders. Associate partners: Satish S. Ostwal and Sachin C. Joshi. MahaRERA registration P51500055087, listed at <a href="https://maharera.maharashtra.gov.in" target="_blank" rel="noopener">maharera.maharashtra.gov.in</a>. Some 3D models and photo textures: Darmstadt Graphics Group and Khronos glTF samples (CC BY 4.0), ambientCG (CC0) and EZ-Tree (MIT). This 3D visit is an artist's impression of the proposed building. Furniture, surroundings and light are illustrative, and the developers may change or cancel amenities.</p></div>`;
 function location_() {
   const pin = (x, y, t, a = 'start', c = '#36a781') => `<circle cx="${x}" cy="${y}" r="13" fill="${c}"/><circle cx="${x}" cy="${y}" r="5" fill="#fff"/><text x="${x + (a === 'end' ? -24 : 24)}" y="${y + 9}" text-anchor="${a}">${t}</text>`;
   open(`<h2 id="dlgt">Near Kargil Maidan, Garkheda</h2><p class="sub">Plot 17-18, Rainbow Housing Society, beside Adinath Sankul Apartment, Garkheda, Chh. Sambhajinagar 431009</p><div class="loc"><div><div class="mw"><svg class="map" viewBox="190 130 1400 1060" role="img" aria-label="Map from Sutgirni Chowk to the site"><path d="M1244 550L1400 600L1354 740L1290 720L1165 635Z" fill="#cfe6dc" transform="translate(-5 5)"/><path d="M1300 498L1400 532V552L1352 618L1278 568Z" fill="#f7dcd9"/><path d="M1468 566L1508 590L1464 640L1440 624Z" fill="#cfe6dc"/>
@@ -195,9 +198,10 @@ function sent() {
 let quiet = 0; function hash(h) { h = typeof h === 'string' ? h : dlg.open ? null : S.view === 'open' ? `flat-${S.n}0${S.q}` : S.view === 'walk' ? `inside-${S.n}0${S.q}` : S.view === 'arrive' ? `site-${S.spot}` : 'building'; if (h && location.hash.slice(1) !== h && !(h === 'building' && !location.hash)) { quiet = 1; try { history.replaceState(null, '', '#' + h) } catch { } quiet = 0 } }
 function fromHash() { const h = location.hash.slice(1), m = /^(flat|inside)-([1-4])0([1-4])$/.exec(h), s = /^site-([0-4])$/.exec(h); if (m) go(m[1] === 'flat' ? 'open' : 'walk', { n: +m[2], q: +m[3], room: 'living', jump: 1 }); else if (s) go('arrive', { spot: +s[1] }); else { if (S.view !== 'home') go('home'); if (h === 'location') location_(); if (h === 'details') details() } }
 addEventListener('hashchange', () => quiet || fromHash());
-function size() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; if (S.view === 'home') orb.r = homeR(); wake(4) } addEventListener('resize', size);
+function size() { W.resize(innerWidth, innerHeight); if (S.view === 'home') orb.r = homeR(); wake(4) } addEventListener('resize', size);
 
 time(true); size(); orb.r = homeR() * 1.25; orb.th = .75; pose(); cam.position.copy(P); cam.quaternion.copy(Q); cam.fov = 38; panels(); W.lift(0, 0);
-step(4); W.dome.position.copy(cam.position); R.compile(scene, cam); if (location.hash.length > 1) fromHash(); else { go('home', { reset: 1 }); fly(2.4) }
+step(4); W.dome.position.copy(cam.position); if (location.hash.length > 1) fromHash(); else { go('home', { reset: 1 }); fly(2.4) }
+if (max) window.__J = { S, W, orb, eye, go, toRoom, wake, hr, time, blocked, R };
 last = performance.now(); requestAnimationFrame(frame); setTimeout(() => $('#load').classList.add('done'), 350);
 self.claude?.hot?.ready?.(d => { if (d?.form) form = d.form });
