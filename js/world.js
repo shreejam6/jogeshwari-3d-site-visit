@@ -29,7 +29,7 @@ const PAINT = {
 
 export function makeWorld(cv, A, small) {
   const R = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
-  let ratio = Math.min(devicePixelRatio, small ? 1.5 : 2); R.setPixelRatio(ratio); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.ACESFilmicToneMapping; R.info.autoReset = false;
+  let ratio = Math.min(devicePixelRatio, 2), budget = small ? 1.0e6 : 1.9e6; // pixels drawn per frame R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.ACESFilmicToneMapping; R.info.autoReset = false;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, .06, 1400); scene.fog = new THREE.Fog('#cfd8e0', 60, 620);
 
   // ---------- textures and packed models
@@ -293,10 +293,11 @@ export function makeWorld(cv, A, small) {
     let s = main; down.uniforms.k.value = 1; for (const b of blo) { pass(down, b, s); s = b; down.uniforms.k.value = 0 } const ac = R.autoClear; R.autoClear = false; for (let i = blo.length - 1; i > 0; i--) pass(upM, blo[i - 1], blo[i]); R.autoClear = ac;
     quad.material = fin; R.setRenderTarget(null); R.render(qs, qc);
   }
-  function resize(w, h) { R.setPixelRatio(ratio); R.setSize(w, h, false); cam.aspect = w / h; const W0 = w * ratio | 0, H0 = h * ratio | 0; main.setSize(W0, H0); let a = W0, b = H0; for (const t of blo) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); t.setSize(a, b) } const k = small ? .4 : .55; mir.setSize(W0 * k | 0, H0 * k | 0) }
-  const ease = () => { if (quality === 0) return false; quality--; ratio = quality ? Math.min(ratio, 1.25) : Math.min(ratio, 1); resize(innerWidth, innerHeight); return true }; // slower device: lighter picture
+  function resize(w, h) { ratio = Math.min(devicePixelRatio, 2, Math.sqrt(budget / (w * h))); R.setPixelRatio(ratio); R.setSize(w, h, false); cam.aspect = w / h; const W0 = w * ratio | 0, H0 = h * ratio | 0; main.setSize(W0, H0); let a = W0, b = H0; for (const t of blo) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); t.setSize(a, b) } const k = small ? .4 : .55; mir.setSize(W0 * k | 0, H0 * k | 0) }
+  const ease = () => { if (quality === 0) return false; quality--; budget *= .62; resize(innerWidth, innerHeight); return true }; // slower device: lighter picture
 
+  const warm = () => { furnish(1, true); R.compile(scene, cam); furnish(1, false) }; // prepare the interiors while the logo is on screen
   const ray = new THREE.Raycaster(); ray.camera = cam;
   const solids = flat.filter(p => p.g !== 'ceil' && !p.nc && p.m !== 'glass' && p.m !== 'skirt' && p.m !== 'switch' && p.m !== 'dframe' && p.a[1] < 1.3 && p.b[1] > .16 && p.m !== 'tile');
-  return { THREE, R, scene, cam, U, st, setTime, tone, shadow, lift, furnish, floors, picks, ray, solids, dome, render, resize, capture, ease };
+  return { THREE, R, scene, cam, U, st, setTime, tone, shadow, lift, furnish, floors, picks, ray, solids, dome, render, resize, capture, ease, warm };
 }

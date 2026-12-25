@@ -201,7 +201,7 @@ addEventListener('hashchange', () => quiet || fromHash());
 function size() { W.resize(innerWidth, innerHeight); if (S.view === 'home') orb.r = homeR(); wake(4) } addEventListener('resize', size);
 
 time(true); size(); orb.r = homeR() * 1.25; orb.th = .75; pose(); cam.position.copy(P); cam.quaternion.copy(Q); cam.fov = 38; panels(); W.lift(0, 0);
-step(4); W.dome.position.copy(cam.position); if (location.hash.length > 1) fromHash(); else { go('home', { reset: 1 }); fly(2.4) }
+W.warm(); step(4); W.dome.position.copy(cam.position); if (location.hash.length > 1) fromHash(); else { go('home', { reset: 1 }); fly(2.4) }
 if (max) window.__J = { S, W, orb, eye, go, toRoom, wake, hr, time, blocked, R };
 last = performance.now(); requestAnimationFrame(frame); setTimeout(() => $('#load').classList.add('done'), 350);
 self.claude?.hot?.ready?.(d => { if (d?.form) form = d.form });
